@@ -1,4 +1,4 @@
-// CSR bookings page. Loads one CSR's bookings for a date and lets them accept or reject.
+// CSR bookings page. Shows one CSR's bookings for a date and their availability. Bookings are view-only here.
 import { rpc } from "./supabase.js";
 import { toast } from "./toast.js";
 
@@ -21,7 +21,7 @@ function field(label, value) {
   return d;
 }
 
-function card(b, onAction) {
+function card(b) {
   const el = document.createElement("section");
   el.className = "card booking-card";
 
@@ -56,23 +56,6 @@ function card(b, onAction) {
   );
   el.appendChild(grid);
 
-  const actions = document.createElement("div");
-  actions.className = "booking-actions";
-  // "Reallocated" means another CSR rejected it and it was passed to this CSR; they can still accept or reject.
-  if (b.status === "Allocated" || b.status === "Reallocated") {
-    const acc = document.createElement("button");
-    acc.className = "btn primary";
-    acc.textContent = "Accept";
-    acc.onclick = () => onAction(b, "accept");
-    const rej = document.createElement("button");
-    rej.className = "btn danger";
-    rej.textContent = "Reject";
-    rej.onclick = () => {
-      if (confirm("Reject this booking? It will be passed to another CSR.")) onAction(b, "reject");
-    };
-    actions.append(acc, rej);
-  }
-  el.appendChild(actions);
   return el;
 }
 
@@ -87,19 +70,7 @@ async function loadBookings() {
     return;
   }
   pageMsg(`${rows.length} booking(s) for ${current.date}, earliest first.`);
-  for (const b of rows) out.appendChild(card(b, respond));
-}
-
-async function respond(b, action) {
-  try {
-    const result = await rpc("respond_booking", { p_csr: current.csr, p_pin: current.pin, p_id: b.id, p_action: action });
-    if (result === "Reassigned") pageMsg(`Booking for ${b.guest_group} passed to another CSR.`);
-    else if (result === "Unassigned") pageMsg(`Booking for ${b.guest_group} has no CSR free now. The operator needs to assign it.`, true);
-    else pageMsg(`Booking for ${b.guest_group} accepted.`);
-    await loadBookings();
-  } catch (e) {
-    pageMsg(e.message, true);
-  }
+  for (const b of rows) out.appendChild(card(b));
 }
 
 // Availability for today and the next 2 days (India time). Locked dates cannot be changed.
@@ -129,7 +100,7 @@ function availRow(d) {
 
   const note = document.createElement("span");
   note.className = "avail-note";
-  note.textContent = d.is_locked ? "Locked: you have accepted a booking on this date" : "";
+  note.textContent = d.is_locked ? "Locked: the chart for this date has been published" : "";
 
   row.append(label, sel, note);
   return row;

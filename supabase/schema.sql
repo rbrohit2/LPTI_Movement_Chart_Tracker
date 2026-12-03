@@ -252,13 +252,11 @@ returns date language sql stable as $$
   select (now() at time zone 'Asia/Kolkata')::date;
 $$;
 
--- Locked once the CSR has accepted any booking on that date: their status for it can no longer change.
+-- Locked once the chart for that date has been published: no CSR can change their status for it.
+-- p_csr is kept so the signature stays the same.
 create or replace function day_locked(p_csr text, p_date date)
 returns boolean language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1 from roster r
-    where r.service_date = p_date and r.csr_code = p_csr and r.status = 'Accepted'
-  );
+  select exists (select 1 from roster r where r.service_date = p_date);
 $$;
 
 -- The next CSR for a booking: must be Available overall, not on leave that date, not in the excluded list,
@@ -347,7 +345,7 @@ begin
     raise exception 'Availability can be set only for today and the next 2 days';
   end if;
   if day_locked(p_csr, p_date) then
-    raise exception 'You have accepted a booking on % so this status is locked', p_date;
+    raise exception 'The chart for % is published, so this status is locked', p_date;
   end if;
 
   insert into csr_day_status (csr_code, service_date, status) values (p_csr, p_date, p_status)

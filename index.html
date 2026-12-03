@@ -142,6 +142,35 @@
         </table>
       </div>
     </section>
+
+    <!-- Keep this card in step with js/allocation.js, the leave rules in supabase/schema.sql and the CSR page.
+         Update it in the same PR as any change to how CSRs are allocated or reallocated. -->
+    <section class="card allocation-algorithm" id="allocationAlgorithm">
+      <h2>How CSRs are allocated</h2>
+      <p class="muted">Last updated: 2026-12-03 (PR #24). For reference; update with every code change to allocation.</p>
+      <h3>Allocate CSRs and Publish (operator)</h3>
+      <ol>
+        <li>Movements are taken earliest first. Movements with the same time are taken by S.No.</li>
+        <li>A CSR is eligible only if their operator availability is Available and they are not On leave for the chart date (set on publish.html).</li>
+        <li>A CSR is not eligible if they already have a movement within 90 minutes of this one. The time used is the scheduled time, or the reporting time if there is none.</li>
+        <li>Same flight or train: if an earlier movement on the same flight or train has a CSR who is still Available, that CSR takes this movement too.</li>
+        <li>Otherwise the eligible CSRs are ranked in this order: (a) speaks the market language (file-code prefix, from the Market table); (b) airport pass YES, for arrivals and departures by flight or train; (c) lightest workload so far; (d) name A to Z. The first CSR in the ranking is chosen.</li>
+        <li>Status: Allocated if the language matches or no market language is set. Next best if no CSR speaks the market language; the card says which language is missing. Unassigned if no eligible CSR is free.</li>
+        <li>On Publish, a CSR typed by hand on the chart is kept, unless that CSR is On leave for the date. Publish is stopped in that case. Other movements use steps 1 to 6.</li>
+      </ol>
+      <h3>When a CSR marks On leave (publish.html)</h3>
+      <ol>
+        <li>Only today and the next 2 days (India time) can be changed. A date cannot be changed once its chart has been published.</li>
+        <li>Each booking that CSR holds on that date moves to the next free CSR, using the ranking above. CSRs who are On leave that date are skipped.</li>
+        <li>If no CSR is free, the booking becomes Unassigned for the operator to assign. The passed-on booking shows as Reallocated.</li>
+        <li>On Publish, any booking still held by a CSR who is On leave that date is moved in the same way.</li>
+      </ol>
+      <h3>Locking</h3>
+      <ol>
+        <li>Once the chart for a date is published, no CSR can change their status for that date.</li>
+      </ol>
+      <p class="muted">Accept and Reject buttons were removed from publish.html on 2026-12-03. The database function respond_booking still exists but is not used by the page.</p>
+    </section>
   </main>
 
   <footer>Movement data remains in this browser unless exported.</footer>
